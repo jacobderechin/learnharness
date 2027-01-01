@@ -42,6 +42,47 @@ describe("keyringCodec: no real keyring = unavailable", () => {
 });
 
 describe("secretJsonFile", () => {
+	it("rejects owner-only plaintext null without migrating or replacing it", async (t) => {
+		const dir = await tmp();
+		t.after(() => fs.rm(dir, { recursive: true, force: true }));
+		const file = path.join(dir, "auth.json");
+		const bytes = " null\n";
+		await fs.writeFile(file, bytes, { mode: 0o600 });
+		for (const codec of [null, fakeCodec(false), fakeCodec()]) {
+			await assert.rejects(secretJsonFile(file, { codec }).read(), { code: "storage" });
+			assert.equal(await fs.readFile(file, "utf8"), bytes);
+			assert.deepEqual(await fs.readdir(dir), ["auth.json"]);
+		}
+	});
+
+	it("rejects sealed null without falling back to or deleting valid plaintext", async (t) => {
+		const dir = await tmp();
+		t.after(() => fs.rm(dir, { recursive: true, force: true }));
+		const file = path.join(dir, "auth.json");
+		const sealed = path.join(dir, "auth.enc");
+		const codec = fakeCodec();
+		const bytes = Buffer.concat([MAGIC, await codec.encrypt("null")]);
+		const legacy = JSON.stringify({ A: "legacy" });
+		await fs.writeFile(sealed, bytes, { mode: 0o600 });
+		await fs.writeFile(file, legacy, { mode: 0o600 });
+		await assert.rejects(secretJsonFile(file, { codec }).read(), { code: "storage" });
+		assert.deepEqual(await fs.readFile(sealed), bytes);
+		assert.equal(await fs.readFile(file, "utf8"), legacy);
+	});
+
+	for (const codec of [null, fakeCodec()]) {
+		it(`${codec ? "sealed" : "plaintext"}: null means missing, nested null survives a rejected null write`, async (t) => {
+			const dir = await tmp();
+			t.after(() => fs.rm(dir, { recursive: true, force: true }));
+			const store = secretJsonFile(path.join(dir, "auth.json"), { codec });
+			assert.equal(await store.read(), null);
+			const record = { activeId: null };
+			await store.write(record);
+			await assert.rejects(store.write(null), { code: "storage" });
+			assert.deepEqual(await store.read(), record);
+		});
+	}
+
 	it("writes owner-only ciphertext with the magic header; reads it back", async () => {
 		const dir = await tmp();
 		const file = path.join(dir, "auth.json");

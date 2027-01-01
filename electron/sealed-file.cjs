@@ -89,8 +89,16 @@ function sealedPath(file) {
 	return file.replace(/\.json$/i, "") + ".enc";
 }
 
+// Only a missing file may return null. A stored null would let callers
+// initialize a fresh record over unreadable credentials.
+function parseSecret(text) {
+	const value = JSON.parse(text);
+	if (value === null) throw failure("storage");
+	return value;
+}
+
 /**
- * One JSON value in a secret file. With a codec: the sealed file is the
+ * One non-null JSON value in a secret file. With a codec: the sealed file is the
  * truth; a legacy plaintext file is read when no sealed file exists and
  * migrated when the keyring is available. Without a codec: the plaintext
  * owner-only file (web/dev). `read()` → value | null (absent).
@@ -109,7 +117,7 @@ function secretJsonFile(file, { codec = null, io = fs } = {}) {
 		if (raw === null) return undefined;
 		if (raw.length < MAGIC.length || !raw.subarray(0, MAGIC.length).equals(MAGIC)) throw failure("storage");
 		try {
-			return JSON.parse(await codec.decrypt(raw.subarray(MAGIC.length)));
+			return parseSecret(await codec.decrypt(raw.subarray(MAGIC.length)));
 		} catch {
 			throw failure("storage");
 		}
@@ -119,7 +127,7 @@ function secretJsonFile(file, { codec = null, io = fs } = {}) {
 		const raw = await readOwnerOnly(file, io);
 		if (raw === null) return null;
 		try {
-			return JSON.parse(raw.toString("utf8"));
+			return parseSecret(raw.toString("utf8"));
 		} catch {
 			throw failure("storage");
 		}
@@ -149,6 +157,7 @@ function secretJsonFile(file, { codec = null, io = fs } = {}) {
 			return legacy;
 		},
 		async write(value) {
+			if (value === null) throw failure("storage");
 			if (!codec) return writeOwnerOnly(file, `${JSON.stringify(value)}\n`, io);
 			await writeSealed(value);
 			await io.unlink(file).catch(() => {});

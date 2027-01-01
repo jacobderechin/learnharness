@@ -64,7 +64,8 @@ for (const bytes of ["{broken-json", "null", "[]", '{"version":1,"encrypted":"ZX
 		const file = path.join(dir, "chatgpt-credentials.json");
 		let connection;
 		try {
-			await fs.writeFile(file, bytes);
+			// Reach JSON validation even when the process umask permits group reads.
+			await fs.writeFile(file, bytes, { mode: 0o600 });
 			connection = service(fileStore(file));
 			const status = await connection.status();
 			assert.equal(status.available, false); assert.equal(status.activeId, null);

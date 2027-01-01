@@ -184,8 +184,17 @@ describe("workflow action versions", () => {
 	type Workflow = { jobs: Record<string, { steps: Step[] }> };
 	const yaml = require("js-yaml") as { load(source: string): Workflow };
 
+	it("pins the same reviewed Node release for nvm, npm and the lockfile", () => {
+		const version = readFileSync(new URL("../.nvmrc", import.meta.url), "utf8").trim();
+		const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+		const lock = JSON.parse(readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"));
+		assert.equal(version, "26.15.1");
+		assert.equal(pkg.engines.node, version);
+		assert.equal(lock.packages[""].engines.node, version);
+	});
+
 	for (const filename of ["ci.yml", "release.yml"]) {
-		it(`${filename} uses supported Action runtimes without changing the app's Node 26`, () => {
+		it(`${filename} uses supported Actions and the Node release pinned in .nvmrc`, () => {
 			const workflow = yaml.load(readFileSync(new URL(`../.github/workflows/${filename}`, import.meta.url), "utf8"));
 			const expected = ["actions/checkout@v7", "actions/setup-node@v7"];
 			if (filename === "release.yml") {
@@ -198,7 +207,8 @@ describe("workflow action versions", () => {
 					assert.ok(expected.includes(step.uses), `unexpected Action reference: ${step.uses}`);
 					observed.add(step.uses);
 					if (step.uses === "actions/setup-node@v7") {
-						assert.equal(step.with?.["node-version"], "26");
+						assert.equal(step.with?.["node-version-file"], ".nvmrc");
+						assert.equal(step.with?.["node-version"], undefined);
 						assert.equal(step.with?.cache, "npm");
 					}
 					if (step.uses === "actions/upload-artifact@v7") {
