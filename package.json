@@ -13,7 +13,7 @@
 	"private": true,
 	"main": "electron/main.cjs",
 	"engines": {
-		"node": ">=26 <27"
+		"node": "26.15.1"
 	},
 	"scripts": {
 		"dev": "node scripts/web-launch.mjs dev",
@@ -58,7 +58,7 @@
 		"micromark-extension-math": "3.1.0",
 		"motion": "^13.1.1",
 		"nanoid": "^6.0.1",
-		"next": "^16.4.3",
+		"next": "16.5.3",
 		"next-themes": "^0.4.6",
 		"pdfjs-dist": "^6.3.289",
 		"puppeteer-core": "^25.16.0",
@@ -71,15 +71,24 @@
 		"tokenlens": "^1.3.1",
 		"turndown": "^7.2.4",
 		"typebox": "^1.3.27",
-		"undici": "^8.12.3",
+		"undici": "8.14.1",
 		"use-stick-to-bottom": "^1.1.6",
 		"zod": "^4.4.3"
 	},
 	"overrides": {
-		"katex": "$katex"
+		"katex": "$katex",
+		"@electron/rebuild": {
+			"node-gyp": "13.2.0"
+		},
+		"app-builder-lib": {
+			"tar": "8.2.4"
+		},
+		"linkedom": {
+			"htmlparser2": "11.0.0"
+		}
 	},
 	"devDependencies": {
-		"@next/eslint-plugin-next": "^16.4.3",
+		"@next/eslint-plugin-next": "16.5.3",
 		"@resvg/resvg-js": "^2.6.2",
 		"@tailwindcss/postcss": "^4.3.3",
 		"@types/node": "^26.6.5",
@@ -87,7 +96,7 @@
 		"@types/react-dom": "^19.2.4",
 		"@types/turndown": "^5.0.6",
 		"@typescript-eslint/parser": "^8.68.0",
-		"electron": "^45.0.0",
+		"electron": "45.8.3",
 		"electron-builder": "26.16.1",
 		"eslint": "^9.39.5",
 		"eslint-import-resolver-typescript": "^4.4.5",
